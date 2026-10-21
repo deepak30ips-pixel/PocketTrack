@@ -1,58 +1,28 @@
 import { formatShortDate, summarize } from "@/lib/analytics";
 import { categoryColor, toIsoDate, type Transaction } from "@/lib/data";
 import type { ReportRange } from "@/lib/export-report";
-
-type Rgb = [number, number, number];
-
-const NAVY_950: Rgb = [4, 7, 15];
-const NAVY_800: Rgb = [11, 21, 38];
-const NAVY_700: Rgb = [16, 31, 56];
-const BRAND_300: Rgb = [94, 234, 212];
-const BRAND_400: Rgb = [45, 212, 191];
-const SLATE_400: Rgb = [148, 163, 184];
-const SLATE_500: Rgb = [100, 116, 139];
-const SLATE_700: Rgb = [51, 65, 85];
-const SLATE_100: Rgb = [241, 245, 249];
-const SLATE_200: Rgb = [226, 232, 240];
-const ROSE: Rgb = [225, 29, 72];
-const EMERALD: Rgb = [5, 150, 105];
-
-// jsPDF's built-in Helvetica has no ₹ glyph, so amounts are rendered with an
-// explicit INR prefix and Indian digit grouping instead.
-const amountFormatter = new Intl.NumberFormat("en-IN", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-function money(value: number): string {
-  return `INR ${amountFormatter.format(Math.abs(value))}`;
-}
-
-function displayMoney(value: number): string {
-  return value < 0 ? `- ${money(value)}` : money(value);
-}
+import {
+  BRAND_300,
+  EMERALD,
+  NAVY_700,
+  NAVY_800,
+  ROSE,
+  SLATE_100,
+  SLATE_200,
+  SLATE_500,
+  SLATE_700,
+  displayMoney,
+  downloadBlob,
+  drawBrandHeader,
+  drawContinuationAndFooter,
+  firstLine,
+  hexToRgb,
+  money,
+  type Rgb,
+} from "@/lib/pdf-theme";
 
 function signedMoney(transaction: Transaction): string {
   return `${transaction.type === "income" ? "+" : "-"} ${money(transaction.amount)}`;
-}
-
-function hexToRgb(hex: string): Rgb {
-  const value = hex.replace("#", "");
-  return [
-    parseInt(value.slice(0, 2), 16),
-    parseInt(value.slice(2, 4), 16),
-    parseInt(value.slice(4, 6), 16),
-  ];
-}
-
-function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max - 3)}...` : value;
-}
-
-function firstLine(doc: {
-  splitTextToSize: (text: string, maxWidth: number) => string[];
-}, text: string, maxWidth: number): string {
-  return doc.splitTextToSize(text, maxWidth)[0] ?? text;
 }
 
 export type PdfReportInput = {
@@ -91,45 +61,12 @@ export async function createReportDoc(input: PdfReportInput): Promise<PdfReport>
   });
 
   // ------------------------------------------------------------------ header
-  doc.setFillColor(...NAVY_800);
-  doc.rect(0, 0, pageWidth, 132, "F");
-  doc.setFillColor(...BRAND_400);
-  doc.rect(0, 0, pageWidth, 4, "F");
-
-  doc.setFillColor(...BRAND_400);
-  doc.roundedRect(margin, 30, 28, 28, 8, 8, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(...NAVY_950);
-  doc.text("P", margin + 14, 49, { align: "center" });
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(19);
-  doc.text("PocketTrack", margin + 40, 47);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(...SLATE_400);
-  doc.setCharSpace(0.9);
-  doc.text("FINANCIAL REPORT", margin + 40, 61);
-  doc.setCharSpace(0);
-
-  const preparedFor = truncate(email ?? "PocketTrack user", 34);
-  const generatedLabel = `${formatShortDate(toIsoDate(generatedAt))} · ${generatedAt.toLocaleTimeString(
-    "en-IN",
-    { hour: "2-digit", minute: "2-digit" },
-  )}`;
-
-  doc.setFontSize(7.5);
-  doc.setTextColor(...SLATE_400);
-  doc.text("PREPARED FOR", pageWidth - margin, 34, { align: "right" });
-  doc.setFontSize(9.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text(preparedFor, pageWidth - margin, 47, { align: "right" });
-  doc.setFontSize(8);
-  doc.setTextColor(...SLATE_400);
-  doc.text(`Generated ${generatedLabel}`, pageWidth - margin, 61, {
-    align: "right",
+  const cardTop = drawBrandHeader(doc, pageWidth, {
+    kicker: "FINANCIAL REPORT",
+    email,
+    generatedAt,
+    formatShortDate,
+    toIsoDate,
   });
 
   doc.setFillColor(...NAVY_700);
@@ -152,7 +89,6 @@ export async function createReportDoc(input: PdfReportInput): Promise<PdfReport>
   // ---------------------------------------------------------------- summary
   const cardGap = 12;
   const cardWidth = (contentWidth - cardGap * 2) / 3;
-  const cardTop = 152;
   const cardHeight = 66;
 
   const cards: {
@@ -331,45 +267,13 @@ export async function createReportDoc(input: PdfReportInput): Promise<PdfReport>
   });
 
   // ------------------------------------- continuation headers and page footer
-  const pageCount = doc.getNumberOfPages();
-
-  for (let page = 1; page <= pageCount; page += 1) {
-    doc.setPage(page);
-
-    if (page > 1) {
-      doc.setFillColor(...NAVY_800);
-      doc.rect(0, 0, pageWidth, 44, "F");
-      doc.setFillColor(...BRAND_400);
-      doc.rect(0, 0, pageWidth, 3, "F");
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(12);
-      doc.setTextColor(255, 255, 255);
-      doc.text("PocketTrack", margin, 27);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(...SLATE_400);
-      doc.text(
-        firstLine(doc, `Financial report · ${range.detail}`, 260),
-        pageWidth - margin,
-        27,
-        { align: "right" },
-      );
-    }
-
-    doc.setDrawColor(...SLATE_200);
-    doc.setLineWidth(0.75);
-    doc.line(margin, pageHeight - 42, pageWidth - margin, pageHeight - 42);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(...SLATE_500);
-    doc.text("PocketTrack · Personal finance report", margin, pageHeight - 28);
-    doc.text(`Page ${page} of ${pageCount}`, pageWidth - margin, pageHeight - 28, {
-      align: "right",
-    });
-  }
+  drawContinuationAndFooter(doc, {
+    pageWidth,
+    pageHeight,
+    margin,
+    continuationLabel: `Financial report · ${range.detail}`,
+    footerLabel: "PocketTrack · Personal finance report",
+  });
 
   const period = range.range
     ? `${range.range.start}_to_${range.range.end}`
@@ -379,20 +283,6 @@ export async function createReportDoc(input: PdfReportInput): Promise<PdfReport>
   )}.pdf`;
 
   return { doc, fileName };
-}
-
-function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  // Keep the object URL alive briefly for WebViews that start the download
-  // asynchronously (Android), then release it.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function generateTransactionsPdf(

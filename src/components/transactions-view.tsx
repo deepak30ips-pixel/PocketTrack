@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Icon } from "@/components/icons";
 import StatCard from "@/components/stat-card";
 import TransactionForm from "@/components/transaction-form";
@@ -19,7 +20,9 @@ const filters: { label: string; value: Filter }[] = [
 export default function TransactionsView() {
   const { transactions, totals, ready } = useTransactions();
   const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
+  // Arriving from the header search dropdown: /transactions?q=chai
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();

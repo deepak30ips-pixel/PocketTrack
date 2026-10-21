@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/icons";
 const nav: { label: string; icon: IconName; href?: string }[] = [
   { label: "Dashboard", icon: "grid", href: "/" },
   { label: "Transactions", icon: "wallet", href: "/transactions" },
+  { label: "Expense Sheet", icon: "bag", href: "/todays-expense" },
   { label: "Budgets", icon: "target", href: "/budgets" },
   { label: "Analytics", icon: "chart", href: "/analytics" },
   { label: "Settings", icon: "sliders", href: "/settings" },
@@ -120,12 +121,13 @@ export default function Sidebar() {
           <p className="mt-1 text-xs leading-relaxed text-slate-300">
             Connect your accounts to see every expense in one place.
           </p>
-          <button
-            type="button"
-            className="mt-4 w-full rounded-xl bg-brand-400 px-3 py-2 text-sm font-semibold text-navy-950 transition hover:bg-brand-300"
+          <Link
+            href="/connect"
+            onClick={() => setOpen(false)}
+            className="mt-4 block w-full rounded-xl bg-brand-400 px-3 py-2 text-center text-sm font-semibold text-navy-950 transition hover:bg-brand-300"
           >
             Get started
-          </button>
+          </Link>
         </div>
       </aside>
     </>

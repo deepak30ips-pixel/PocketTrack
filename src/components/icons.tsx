@@ -26,7 +26,8 @@ export type IconName =
   | "calendar"
   | "logout"
   | "lock"
-  | "download";
+  | "download"
+  | "bag";
 
 const paths: Record<IconName, ReactNode> = {
   grid: (
@@ -181,6 +182,12 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M12 4v11" />
       <path d="m7 11 5 5 5-5" />
       <path d="M4 20h16" />
+    </>
+  ),
+  bag: (
+    <>
+      <path d="M6 8h12l-.8 11.2a2 2 0 0 1-2 1.8H8.8a2 2 0 0 1-2-1.8L6 8z" />
+      <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
     </>
   ),
 };

@@ -8,10 +8,17 @@ import type {
   Transaction,
   TransactionType,
 } from "@/lib/data";
+import type {
+  NewOuting,
+  NewOutingExpense,
+  Outing,
+  OutingExpense,
+} from "@/lib/outing-report";
 
-// Mirrors the transactions_amount_limit check constraint so an out-of-range
-// write fails fast with a readable message instead of a database error.
-function assertValidTransactionAmount(amount: number): void {
+// Mirrors the amount check constraints (transactions_amount_limit and the
+// outing_expenses equivalent) so an out-of-range write fails fast with a
+// readable message instead of a database error.
+function assertValidAmount(amount: number): void {
   if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_TRANSACTION_AMOUNT) {
     throw new Error(
       `Amount must be greater than 0 and no more than ${MAX_TRANSACTION_AMOUNT}.`,
@@ -71,7 +78,7 @@ export async function insertTransactions(
   if (inputs.length === 0) return [];
 
   const rows = inputs.map((input) => {
-    assertValidTransactionAmount(Number(input.amount));
+    assertValidAmount(Number(input.amount));
     return {
       user_id: userId,
       title: input.title,
@@ -102,7 +109,7 @@ export async function insertImportedTransactions(
   if (inputs.length === 0) return;
 
   const rows = inputs.map((input) => {
-    assertValidTransactionAmount(Number(input.amount));
+    assertValidAmount(Number(input.amount));
     return {
       id: input.id,
       user_id: userId,
@@ -206,4 +213,155 @@ export async function upsertBudgetSettings(
     .insert(rows);
 
   if (insertError) throw new Error(insertError.message);
+}
+
+// ---------------------------------------------------------------- outings
+// Outings and their expenses are a separate ledger from `transactions`:
+// they never feed the dashboard, budgets, or analytics.
+
+type OutingRow = {
+  id: string;
+  title: string;
+  date: string;
+  note: string | null;
+  created_at: string;
+};
+
+type OutingExpenseRow = {
+  id: string;
+  outing_id: string;
+  title: string;
+  amount: number | string;
+  category: string;
+  note: string | null;
+  date: string;
+  created_at: string;
+};
+
+function mapOutingRow(row: OutingRow): Outing {
+  return {
+    id: row.id,
+    title: row.title,
+    date: row.date,
+    note: row.note,
+    createdAt: row.created_at,
+  };
+}
+
+function mapOutingExpenseRow(row: OutingExpenseRow): OutingExpense {
+  return {
+    id: row.id,
+    outingId: row.outing_id,
+    title: row.title,
+    amount: Number(row.amount),
+    category: row.category,
+    note: row.note,
+    date: row.date,
+    createdAt: row.created_at,
+  };
+}
+
+export async function fetchOutings(
+  client: SupabaseClient,
+  userId: string,
+): Promise<Outing[]> {
+  const { data, error } = await client
+    .from("outings")
+    .select("id, title, date, note, created_at")
+    .eq("user_id", userId)
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as OutingRow[]).map(mapOutingRow);
+}
+
+export async function insertOuting(
+  client: SupabaseClient,
+  userId: string,
+  input: NewOuting,
+): Promise<Outing> {
+  const { data, error } = await client
+    .from("outings")
+    .insert({
+      user_id: userId,
+      title: input.title,
+      date: input.date,
+      note: input.note,
+    })
+    .select("id, title, date, note, created_at");
+
+  if (error) throw new Error(error.message);
+  const row = (data ?? [])[0] as OutingRow | undefined;
+  if (!row) throw new Error("The outing could not be created.");
+  return mapOutingRow(row);
+}
+
+export async function deleteOutingById(
+  client: SupabaseClient,
+  userId: string,
+  id: string,
+): Promise<void> {
+  // The composite (outing_id, user_id) foreign key cascades to the outing's
+  // expenses in the database, so no separate expense cleanup is needed.
+  const { error } = await client
+    .from("outings")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchOutingExpenses(
+  client: SupabaseClient,
+  userId: string,
+): Promise<OutingExpense[]> {
+  const { data, error } = await client
+    .from("outing_expenses")
+    .select("id, outing_id, title, amount, category, note, date, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as OutingExpenseRow[]).map(mapOutingExpenseRow);
+}
+
+export async function insertOutingExpense(
+  client: SupabaseClient,
+  userId: string,
+  outingId: string,
+  input: NewOutingExpense,
+): Promise<OutingExpense> {
+  assertValidAmount(Number(input.amount));
+
+  const { data, error } = await client
+    .from("outing_expenses")
+    .insert({
+      user_id: userId,
+      outing_id: outingId,
+      title: input.title,
+      amount: Number(input.amount),
+      category: input.category,
+      note: input.note,
+      date: input.date,
+    })
+    .select("id, outing_id, title, amount, category, note, date, created_at");
+
+  if (error) throw new Error(error.message);
+  const row = (data ?? [])[0] as OutingExpenseRow | undefined;
+  if (!row) throw new Error("The expense could not be added.");
+  return mapOutingExpenseRow(row);
+}
+
+export async function deleteOutingExpenseById(
+  client: SupabaseClient,
+  userId: string,
+  id: string,
+): Promise<void> {
+  const { error } = await client
+    .from("outing_expenses")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }

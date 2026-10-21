@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const fieldClass =
@@ -32,7 +32,15 @@ const COPY: Record<
   },
 };
 
-export default function AuthForm({ mode }: { mode: Mode }) {
+export default function AuthForm({
+  mode,
+  footer,
+}: {
+  mode: Mode;
+  // Optional note rendered in-flow below the card (e.g. the login page's
+  // creator credit). In-flow, so it can never overlap the card.
+  footer?: ReactNode;
+}) {
   const router = useRouter();
   const copy = COPY[mode];
   const [email, setEmail] = useState("");
@@ -86,7 +94,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="glass w-full max-w-md animate-fade-up rounded-3xl p-8">
         <div className="text-center">
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-lg font-semibold text-navy-950">
@@ -166,6 +174,8 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           </Link>
         </p>
       </div>
+
+      {footer}
     </div>
   );
 }

@@ -7,5 +7,14 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <AuthForm mode="login" />;
+  return (
+    <AuthForm
+      mode="login"
+      footer={
+        <p className="mt-auto w-full px-4 pt-8 text-center text-xs text-slate-500">
+          Created by <span className="font-medium text-brand-300">Deepak</span>
+        </p>
+      }
+    />
+  );
 }

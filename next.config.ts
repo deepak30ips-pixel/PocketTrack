@@ -4,12 +4,18 @@ import type { NextConfig } from "next";
 // CSP connect-src target, so browser auth + PostgREST requests can reach it.
 const SUPABASE_ORIGIN = "https://narkvxsirpoawefrftfr.supabase.co";
 
+// React's dev-only tooling uses eval() to reconstruct server-side error stacks
+// in the browser. `'unsafe-eval'` is required for that debugging support, but
+// React and Next.js never use eval() in production, so it is added only when
+// running the development server.
+const isDev = process.env.NODE_ENV === "development";
+
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",

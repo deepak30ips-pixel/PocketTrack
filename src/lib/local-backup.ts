@@ -3,6 +3,7 @@ import type {
   CategoryBudget,
   ImportedTransaction,
   NewTransaction,
+  Transaction,
 } from "@/lib/data";
 
 const TRANSACTIONS_KEY = "pockettrack.transactions.v1";
@@ -13,6 +14,33 @@ export type LocalBackup = {
   transactions: NewTransaction[];
   settings: BudgetSettings | null;
 };
+
+// Builds a downloadable backup in the same shape as LocalBackup, so an
+// exported file can be re-imported later without any conversion.
+export function buildLocalBackupExport(
+  transactions: Transaction[],
+  settings: BudgetSettings,
+): LocalBackup {
+  const trimmed: NewTransaction[] = transactions.map(
+    ({ title, amount, type, category, date }) => ({
+      title,
+      amount,
+      type,
+      category,
+      date,
+    }),
+  );
+
+  const hasSettings =
+    settings.monthlyLimit > 0 || settings.categories.length > 0;
+
+  return {
+    transactions: trimmed,
+    settings: hasSettings
+      ? { monthlyLimit: settings.monthlyLimit, categories: settings.categories }
+      : null,
+  };
+}
 
 function parseTransactions(value: unknown): NewTransaction[] {
   if (!Array.isArray(value)) return [];

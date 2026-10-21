@@ -24,7 +24,9 @@ export type IconName =
   | "trash"
   | "receipt"
   | "calendar"
-  | "logout";
+  | "logout"
+  | "lock"
+  | "download";
 
 const paths: Record<IconName, ReactNode> = {
   grid: (
@@ -166,6 +168,19 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <path d="m16 17 5-5-5-5" />
       <path d="M21 12H9" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4" y="10" width="16" height="11" rx="2.5" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v11" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M4 20h16" />
     </>
   ),
 };

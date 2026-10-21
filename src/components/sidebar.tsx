@@ -10,7 +10,7 @@ const nav: { label: string; icon: IconName; href?: string }[] = [
   { label: "Transactions", icon: "wallet", href: "/transactions" },
   { label: "Budgets", icon: "target", href: "/budgets" },
   { label: "Analytics", icon: "chart", href: "/analytics" },
-  { label: "Settings", icon: "sliders" },
+  { label: "Settings", icon: "sliders", href: "/settings" },
 ];
 
 function isActive(pathname: string, href: string): boolean {

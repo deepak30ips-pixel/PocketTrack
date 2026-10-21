@@ -1,11 +1,8 @@
 import AccountMenu from "@/components/account-menu";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserEmail } from "@/lib/auth/current-user";
 
 export default async function AccountMenuServer() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const email = await getCurrentUserEmail();
 
-  return <AccountMenu email={user?.email ?? null} />;
+  return <AccountMenu email={email} />;
 }

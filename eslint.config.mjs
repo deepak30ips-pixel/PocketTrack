@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated receipt scanning assets.
+    "public/ocr/**",
+    // Generated pdf reader assets.
+    "public/pdf/**",
   ]),
 ]);
 

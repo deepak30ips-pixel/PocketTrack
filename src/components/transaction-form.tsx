@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
+import ReceiptScanner, { type ReceiptDraft } from "@/components/receipt-scanner";
 import { categoriesFor, checkTransactionAmount, type TransactionType } from "@/lib/data";
 import { useTransactions, type NewTransaction } from "@/lib/transactions-store";
 
@@ -48,9 +49,20 @@ function FormFields({
   const [date, setDate] = useState(() => todayIso());
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const options = categoriesFor(type);
   const activeCategory = options.includes(category) ? category : options[0];
+
+  function applyReceiptDraft(draft: ReceiptDraft) {
+    setTitle(draft.title);
+    setAmount(draft.amount);
+    setDate(draft.date);
+    setType(draft.type);
+    setCategory(draft.category);
+    setError("");
+    setScannerOpen(false);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +108,7 @@ function FormFields({
     }
   }
 
-  return (
+  const form = (
     <form
       onSubmit={handleSubmit}
       className={`glass animate-fade-up rounded-3xl p-6 ${className}`}
@@ -110,6 +122,15 @@ function FormFields({
           <p className="text-xs text-slate-400">Record income or an expense</p>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setScannerOpen(true)}
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
+      >
+        <Icon name="camera" size={16} />
+        Scan a receipt
+      </button>
 
       <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-1 ring-1 ring-white/10">
         <button
@@ -228,6 +249,19 @@ function FormFields({
         {pending ? "Saving…" : `Add ${type === "income" ? "income" : "expense"}`}
       </button>
     </form>
+  );
+
+  return (
+    <>
+      {form}
+      {scannerOpen && (
+        <ReceiptScanner
+          type={type}
+          onApply={applyReceiptDraft}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
+    </>
   );
 }
 

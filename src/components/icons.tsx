@@ -27,7 +27,10 @@ export type IconName =
   | "logout"
   | "lock"
   | "download"
-  | "bag";
+  | "bag"
+  | "camera"
+  | "image"
+  | "check";
 
 const paths: Record<IconName, ReactNode> = {
   grid: (
@@ -190,6 +193,20 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M4 8.5h3l1.4-2h7.2L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13.5" r="3.2" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.5" cy="10" r="1.6" />
+      <path d="m4 17 4.6-4.6 3.4 3.4 2.9-2.9L20 17" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
 };
 
 export function Icon({

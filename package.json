@@ -4,22 +4,33 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "npm run prepare:assets",
     "build": "next build",
+    "prebuild": "npm run prepare:assets",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import ./test/register.mjs --test \"test/**/*.test.mjs\""
+    "test": "node --import ./test/register.mjs --test \"test/**/*.test.mjs\"",
+    "prepare:assets": "npm run prepare:ocr && npm run prepare:pdf",
+    "prepare:ocr": "node scripts/prepare-ocr-assets.mjs",
+    "prepare:pdf": "node scripts/prepare-pdf-assets.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/cli": "^8.5.3",
+    "@capacitor/core": "^8.5.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "next": "16.4.2",
+    "pdfjs-dist": "^6.4.299",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

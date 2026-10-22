@@ -1,3 +1,13 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
+interface PdfDownloadPlugin {
+  savePdf(options: {
+    fileName: string;
+    base64: string;
+  }): Promise<void>;
+}
+
+const PdfDownload = registerPlugin<PdfDownloadPlugin>("PdfDownload");
+
 // Shared jsPDF chrome for PocketTrack reports: brand colours, INR-safe money
 // formatting, the branded header band, continuation headers, and the page
 // footer. jsPDF's built-in Helvetica has no ₹ glyph, so amounts are rendered
@@ -168,7 +178,36 @@ export function drawContinuationAndFooter(
   }
 }
 
+
+
+
+
+
 export function downloadBlob(blob: Blob, fileName: string): void {
+  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") {
+    void (async () => {
+      try {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = "";
+        const chunkSize = 0x8000;
+
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode(
+            ...bytes.subarray(i, i + chunkSize),
+          );
+        }
+
+        const base64 = btoa(binary);
+        await PdfDownload.savePdf({ fileName, base64 });
+      } catch (error) {
+        console.error("Android PDF save failed:", error);
+        window.alert("Could not save the PDF. Please try again.");
+      }
+    })();
+
+    return;
+  }
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -177,7 +216,6 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  // Keep the object URL alive briefly for WebViews that start the download
-  // asynchronously (Android), then release it.
+
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
